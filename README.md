@@ -66,5 +66,8 @@ extension works with.
 
 ## Licence
 
-Source-available, all rights reserved: you may read, audit, build and run it for your own
-evaluation, but not copy, modify or redistribute it. See [`LICENSE`](LICENSE).
+MIT: use, change and share the code freely. See [`LICENSE`](LICENSE).
+
+The name "Tolerance Lens" and its icon are not covered by the licence. If you publish a modified
+version, please give it a different name, and say whether its tolerance tables were checked
+against the standards. Issues and pull requests are welcome.
