@@ -90,6 +90,30 @@ describe("other 92620A sizes (listing values)", () => {
     expect(text(out)).not.toContain("0.367–0.375");
     expect(text(out)).not.toContain("ASME B18.6.3 regular hex head");
   });
+  /* Session 51, live 92620A241: the page cites ASME B18.2.1 · ASME B18.6.3 · SAE J429. The panel said
+   * "I hold no hex head screw dimension table" — false, the B18.2.1 cap screw row is held. */
+  const DUAL = "ASME B18.2.1, ASME B18.6.3, SAE J429";
+  it("92620A241 as live (B18.2.1 + B18.6.3 cited): served the B18.2.1 hex cap screw row", () => {
+    const out = open("92620A241", TITLE, page('1/4"-28', '3/8"', '7/16"', '5/32"',
+      { "Thread Type": "UNF", "Thread Spacing": "Fine", "Specifications Met": DUAL, "Screw Size Decimal Equivalent": '0.25"' }));
+    expect(text(out)).not.toContain("not covered yet");
+    expect(text(out)).not.toContain("I hold no hex head screw dimension table");
+    expect(row(out, "across-flats")).toContain("0.4280–0.4380");
+    expect(row(out, "head-height")).toContain("0.1500–0.1630");
+    expect(text(out)).not.toContain("0.367–0.375");
+  });
+  it("a dual-cited page whose head IS the B18.6.3 row stays a machine screw (#6, and 1/2\" where widths coincide)", () => {
+    const six = open("92620A404", TITLE, page("6-32", '3/8"', '1/4"', '3/32"', { "Specifications Met": DUAL }));
+    expect(row(six, "across-flats")).toContain("0.244–0.250");
+    const half = open("x", TITLE, page('1/2"-13', '1"', '3/4"', '13/32"', { "Specifications Met": DUAL, "Screw Size Decimal Equivalent": '0.5"' }));
+    expect(row(half, "across-flats")).toContain("0.735–0.750");
+    expect(row(half, "head-height")).toContain("0.367–0.400");
+  });
+  it("a dual-cited page whose width is neither table's is still not served", () => {
+    const out = open("x", TITLE, page('1/4"-28', '3/8"', '1/2"', '5/32"', { "Specifications Met": DUAL, "Screw Size Decimal Equivalent": '0.25"' }));
+    expect(text(out)).not.toContain("0.428–0.438");
+    expect(text(out)).not.toContain("0.367–0.375");
+  });
   it("a heavy-tagged or flanged page is never served", () => {
     expect(text(open("x", TITLE, page("6-32", '3/8"', '1/4"', '3/32"', { "Hex Head Profile": "Heavy" })))).not.toContain("0.244–0.250");
     expect(text(open("90316A160", "Flanged Slotted Hex Head Screw",

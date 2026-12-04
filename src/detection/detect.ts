@@ -18,6 +18,7 @@
 import type { DetectionResult, PartType } from "../types";
 import { lookupHeavyHex } from "../engines/heavyHex";
 import { lookupInchByNominal as lookupHexInchByNominal } from "../engines/hexbolt";
+import { lookupHexMachineHead, to64ths } from "../engines/hexMachineScrew";
 
 const ROW_SEL = 'tr[class*="product-detail-spec-table-row"]';
 
@@ -1073,6 +1074,34 @@ function heavyTaggedRegularHead(): boolean {
   return regular != null && Math.abs(regular.fMax - w) < 0.0006;
 }
 
+/*
+ * 🔴 SESSION 51 (2026-12-04, Niv on live `92620A241`): McMaster's 92620A hex head screws cite
+ * `ASME B18.2.1 · ASME B18.6.3 · SAE J429` on one page. The B18.6.3 exclusion below turned the page
+ * away from the B18.2.1 tables, the B18.6.3 machine-screw section rightly refused its 7/16" head, and
+ * the panel said "I hold no hex head screw dimension table" — false again, as in session 46.
+ * ⇒ When the page cites BOTH, its printed head decides: a head that is the B18.6.3 row's (width and
+ * height in 64ths) stays with the machine-screw section; otherwise, a printed width equal to the
+ * REGULAR B18.2.1 F goes to `hex-external`, which picks bolt vs cap screw from the printed height and
+ * withholds if neither. 1/4": B18.6.3 head 3/8" vs B18.2.1 7/16"; at 1/2" the widths coincide (3/4")
+ * and the B18.6.3 height match (13/32") is what keeps a machine-screw page out.
+ */
+function dualCitedB1821Head(): boolean {
+  const s = getSpecs();
+  const spec = s["Specifications Met"] || "";
+  if (!/ASME\s?B18\.2\.1(?![\d.])/i.test(spec) || !/ASME\s?B18\.6\.3(?![\d.])/i.test(spec)) return false;
+  if (!/^hex$/i.test((s["Fastener Head Type"] || "").trim())) return false;
+  const width = groupedValue("Head", "Width");
+  if (/\bmm\b/i.test(width)) return false;
+  const d = detectScrewNominalInch() ?? fractionInch((s["Thread Size"] || "").replace(/\s*-\s*\d+\s*$/, ""));
+  const w = fractionInch(width);
+  const h = fractionInch(groupedValue("Head", "Height"));
+  if (d == null || w == null) return false;
+  const machine = lookupHexMachineHead(d);
+  if (machine && h != null && Math.abs(to64ths(machine.aMax) - w) < 0.0006 && Math.abs(to64ths(machine.hMax) - h) < 0.0006) return false;
+  const regular = lookupHexInchByNominal(d, "hex-cap-screw") ?? lookupHexInchByNominal(d, "hex-bolt");
+  return regular != null && Math.abs(regular.fMax - w) < 0.0006;
+}
+
 /* `9/16"`, `1-1/8"`, `1 1/8`, `0.5"` → inches; anything else → null. */
 function fractionInch(v: string): number | null {
   const t = (v || "").replace(/["″]/g, "").trim();
@@ -1091,7 +1120,8 @@ function detectHexHeadStyle(hay: string, spec: string): HeadStyle {
   if (/\b(socket|drive|internal)\b/i.test(hay)) return null;
   if (heavyTaggedRegularHead()) return "hex-external";
   if (/\b(heavy|flange|washer|lag|machine\s+screw|tap\s+bolt|structural)\b/i.test(hay)) return null;
-  if (/ASME\s?B18\.6\.3|B18\.2\.3\.[0-9]/i.test(spec)) return null;
+  if (/B18\.2\.3\.[0-9]/i.test(spec)) return null;
+  if (/ASME\s?B18\.6\.3/i.test(spec)) return dualCitedB1821Head() ? "hex-external" : null;
 
   /* METRIC first, and by the standard rather than by the name: ISO 4014/4017 and DIN 931/933 are
    * the only metric hex families we hold a table for. ⚠ The DIN-vs-ISO divergence at M10/M12/M14/
