@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 280px; margin: 0; font: 13px/1.45 -apple-system, Segoe UI, Roboto, sans-serif; color: #1a1a1a; }
+  .hd { background: #c8102e; color: #fff; padding: 12px 14px; font-weight: 700; }
+  .bd { padding: 12px 14px; }
+  button { width: 100%; padding: 9px; border: none; border-radius: 6px; background: #c8102e; color: #fff; font-weight: 600; cursor: pointer; }
+  button:hover { background: #a50d26; }
+  button:disabled { background: #d9a0aa; cursor: default; }
+  button.sec { margin-top: 8px; background: #fff; color: #c8102e; border: 1px solid #c8102e; }
+  button.sec:hover { background: #fbecef; }
+  p { color: #555; font-size: 12px; }
+  label { display: block; margin: 8px 0 3px; font-size: 12px; font-weight: 600; }
+  textarea, input { box-sizing: border-box; width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 5px; font: inherit; }
+  textarea { height: 80px; resize: vertical; }
+  .small { font-size: 11px; color: #777; margin: 6px 0 10px; }
+  #status { min-height: 1em; }
+  #status.ok { color: #1a7f37; }
+  #status.err { color: #c8102e; }
+  .fb { display: block; margin-top: 10px; text-align: center; color: #c8102e; font-size: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="hd">Tolerance Lens</div>
+  <div class="bd" id="main">
+    <p>Open the tolerance panel on the current McMaster-Carr page.</p>
+    <button id="open">Open tolerance panel</button>
+    <button id="report" class="sec">Report this page (beta)</button>
+    <p id="hint"></p>
+    <a class="fb" href="https://forms.gle/iz5iwUuS3wYi1YpR9" target="_blank" rel="noopener noreferrer">Send feedback (beta)</a>
+  </div>
+  <div class="bd" id="report-form" hidden>
+    <label for="note">What looks wrong?</label>
+    <textarea id="note" placeholder="e.g. the length tolerance should be ±0.5 mm per ISO 4759-1"></textarea>
+    <label for="email">Your email (optional)</label>
+    <input id="email" type="email" placeholder="only if you'd like a reply">
+    <p class="small">Sends a screenshot of this tab, the page's HTML, the part number and your note to the developer.</p>
+    <button id="send">Send report</button>
+    <p id="status"></p>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

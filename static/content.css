@@ -1,0 +1,186 @@
+/* Tolerance Lens — injected panel styles (scoped under #mtol-helper) */
+#mtol-launch {
+  position: fixed; right: 18px; bottom: 18px; z-index: 2147483646;
+  background: #c8102e; color: #fff; border: none; border-radius: 24px;
+  padding: 10px 16px; font: 600 13px/1 -apple-system, Segoe UI, Roboto, sans-serif;
+  box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer;
+}
+#mtol-launch:hover { background: #a50d26; }
+
+/* ⭐ WIDTH IS SET BY THE WIDEST ROW THE TABLE CAN EVER RENDER, NOT BY TASTE — 2026-08-11.
+ * 360px was chosen when the panel showed ONE number. The v0.9.16 trim made a five-column table the
+ * whole panel, and an INCH row is far wider than the metric rows it was eyeballed against:
+ * `0.0000 / -0.0002` and `0.2498–0.2500` are four decimals twice over, where metric shows
+ * `0 / -18` and `5.982–6.000`. At 360px the two numeric columns had ~100px less than they needed,
+ * so every inch value wrapped mid-number (see the nowrap rule below). Found by Niv on `98105A213`.
+ * 📌 Deliberately ONE width for both unit systems rather than a conditional: a panel that resizes
+ * per part is a second thing that can be wrong, and the metric table is simply roomier at 440px.
+ * The viewport cap keeps it on screen in a narrow window. */
+#mtol-panel {
+  position: fixed; right: 18px; bottom: 66px; z-index: 2147483647;
+  width: 440px; max-width: calc(100vw - 36px); max-height: 78vh; overflow: auto;
+  background: #fff; color: #1a1a1a; border: 1px solid #d9d9d9; border-radius: 12px;
+  box-shadow: 0 10px 34px rgba(0,0,0,.28);
+  font: 13px/1.45 -apple-system, Segoe UI, Roboto, sans-serif;
+}
+#mtol-panel * { box-sizing: border-box; }
+#mtol-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px; background: #c8102e; color: #fff; border-radius: 12px 12px 0 0;
+}
+#mtol-head b { font-size: 14px; }
+#mtol-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; line-height: 1; }
+#mtol-body { padding: 14px; }
+.mtol-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.mtol-row label { font-weight: 600; min-width: 78px; }
+#mtol-panel input[type=number], #mtol-panel select {
+  padding: 6px 8px; border: 1px solid #c4c4c4; border-radius: 6px; font-size: 13px; background: #fff;
+}
+#mtol-size { width: 92px; }
+#mtol-unit, #mtol-class { min-width: 90px; }
+.mtol-detected { font-size: 12px; color: #0a7d34; margin: -4px 0 10px; }
+.mtol-detected.none { color: #9a6a00; }
+.mtol-result {
+  background: #f6f7f9; border: 1px solid #e3e6ea; border-radius: 8px; padding: 10px 12px; margin: 6px 0 12px;
+}
+.mtol-result .big { font-size: 20px; font-weight: 700; }
+.mtol-result .sub { color: #555; font-size: 12px; }
+/* A dimension's symbol from the standard (ISO 2338's `l`, `d₂`). ITALIC is load-bearing, not
+ * decoration: upright sans-serif `l` is indistinguishable from `I` and `1`, which on a panel of
+ * engineering numbers reads as a typo. ISO 80000-2 sets quantity symbols in italic anyway. */
+.mtol-sym { color: #555; font-size: 12px; font-style: italic; }
+.mtol-limits { display: flex; gap: 18px; margin-top: 6px; }
+.mtol-limits div span { display: block; }
+.mtol-limits .k { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: .04em; }
+.mtol-limits .v { font-size: 15px; font-weight: 600; }
+table.mtol-tbl { width: 100%; border-collapse: collapse; margin-top: 6px; }
+table.mtol-tbl th, table.mtol-tbl td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #eee; font-variant-numeric: tabular-nums; }
+table.mtol-tbl th:first-child, table.mtol-tbl td:first-child { text-align: left; }
+/* 🐞🐞 A TOLERANCE VALUE MUST NEVER BE SPLIT ACROSS TWO LINES. Fixed 2026-08-11 (v0.9.17).
+ *
+ * Niv, on `98105A213`: *"the frame is too small making the limits column dense and the numbers are
+ * not displayed properly."* The cells had no `white-space` rule, so the browser broke them at the
+ * first opportunity it found INSIDE the number — after the `/` in `0.0000 / -0.0002`, and at the
+ * en dash in `0.2498–0.2500`. A limits pair stacked over two lines does not read as one range; it
+ * reads as two separate numbers, which is a misread of the panel's central claim.
+ * ⚠ This is the §0a-24 shape a fourth time: **a defect that no test could see and only a rendered
+ * screen could show.** Widening alone would have hidden it until the first longer value (a 2-inch
+ * pin, a 3-digit millimetre bore) reintroduced it, so the wrap is forbidden as well as accommodated.
+ * ⇒ Two rules, and both are load-bearing: nowrap makes a split impossible, the width above makes
+ * nowrap fit. `tests/panelCss.test.ts` pins both. */
+table.mtol-tbl th, table.mtol-tbl td { white-space: nowrap; }
+/* ...except the dimension NAME, which is prose, not a number. "Head Diameter" may wrap freely and
+ * costs nothing when it does — forcing it onto one line would push the numeric columns back out. */
+table.mtol-dims th:nth-child(2), table.mtol-dims td:nth-child(2) { white-space: normal; }
+/* 🐞 nowrap above means a row that is too wide OVERFLOWS instead of wrapping. Measured 2026-10-16
+ * (v0.9.53) by rendering every capture: inch rows ran past the card's right edge by up to 50 px
+ * (`98105A055` 5-place dowel, `95755A404` spring pin inside the grey result card). 12 px numerals
+ * and 3 px side padding fit them all, with ≥ 47 px to spare on the tightest. Header stays 11 px. */
+table.mtol-dims td { font-size: 12px; }
+table.mtol-dims th, table.mtol-dims td { padding-left: 3px; padding-right: 3px; }
+table.mtol-tbl th { color: #666; font-weight: 600; font-size: 11px; text-transform: uppercase; }
+/* 🐞 UNITS MUST NOT BE UPPERCASED. CSS maps µ (U+00B5) to Μ (U+039C GREEK CAPITAL MU), so
+ * `Tol µm` rendered as `TOL MM` — a micrometre column labelled millimetres, 1000× wrong, and
+ * found only by looking at a screenshot (see `dimensions.ts` unitTh). Keeping units in their
+ * own case also restores the mm/µm contrast that ALL-CAPS flattened. */
+table.mtol-tbl th .u { text-transform: none; }
+/* The fraction name beside the Nominal Ø input — "1/4"" is what the part is called. */
+.mtol-frac { margin-left: 6px; font-size: 12px; color: #444; font-weight: 600; white-space: nowrap; }
+/* Multi-dimension table: callout letters key each row to the sketch. */
+table.mtol-dims th:first-child, table.mtol-dims td.mtol-callout { width: 20px; text-align: center; }
+table.mtol-dims td.mtol-callout { font-weight: 700; color: #c8102e; }
+table.mtol-dims tbody tr { cursor: default; }
+table.mtol-dims tbody tr:hover, table.mtol-dims tbody tr:focus,
+table.mtol-dims tbody tr.mtol-dim-active { background: #fff4f5; outline: none; }
+
+/* Schematic sketch (S2). Not to scale — proportions are fixed per archetype.
+   Colours come from currentColor where possible so the sketch follows the panel's theme. */
+.mtol-sketch { display: block; width: 100%; max-width: 260px; margin: 8px auto 4px; height: auto; }
+.mtol-sk-body { fill: #e7eaee; stroke: #5a6068; stroke-width: 1.6; }
+.mtol-sk-slot { stroke: #5a6068; stroke-width: 1.2; stroke-dasharray: 5 3; }
+/* The hex socket recess, drawn darker than the body so the head reads as socket-drive at a glance. */
+.mtol-sk-slot-fill { fill: #c3c9d1; stroke: #5a6068; stroke-width: 1.2; }
+/* The thread ROOT on a tapped hole (`pull-out-pin`, audit §G). Thinner than the bore outline on
+   purpose: that contrast IS the drafting convention that says "threaded" rather than "drilled". */
+.mtol-sk-thread { fill: none; stroke: #5a6068; stroke-width: 0.9; }
+/* A drive recess seen through the head (flat/button/pan sketches): the drafting HIDDEN line. */
+.mtol-sk-hidden { fill: none; stroke: #5a6068; stroke-width: 0.9; stroke-dasharray: 2.5 1.8; }
+/* The drafting CENTRE line (long dash, short dash) through a shaft or bore axis. */
+.mtol-sk-axis { stroke: #8a9099; stroke-width: 0.8; stroke-dasharray: 9 2.5 2 2.5; }
+/* Pitch Ø, demoted to an "advanced" disclosure (PLAN D1) once real dimensions are on screen. */
+.mtol-adv { margin-top: 12px; border-top: 1px solid #e3e6ea; padding-top: 8px; }
+.mtol-adv > summary { cursor: pointer; font-size: 12px; color: #5a6068; padding: 2px 0; }
+.mtol-adv > summary:hover { color: #17181a; }
+/* Session 39: every section's long explanation lives in this one collapsed toggle. */
+.mtol-why-more { margin-top: 6px; }
+.mtol-why-more > summary { cursor: pointer; font-size: 12px; color: #5a6068; padding: 2px 0; }
+.mtol-why-more > summary:hover { color: #17181a; }
+.mtol-why-more > .sub { margin-top: 6px; line-height: 1.5; }
+.mtol-sk-dim { stroke: #c8102e; stroke-width: 1.2; }
+.mtol-sk-ext { stroke: #b6bcc4; stroke-width: 0.9; }
+.mtol-sk-arrow { fill: #c8102e; }
+/* A dimension we know exists but are deliberately not tolerancing. Muted, but still a ROW —
+   an invisible withheld dimension is indistinguishable from a forgotten one (session 8). */
+.mtol-dim-withheld { color: #767676; }
+.mtol-dim-withheld .mtol-callout { opacity: 0.55; }
+.mtol-none { color: #767676; font-style: italic; }
+
+/* ⭐⭐ THE `no spec` BADGE — Niv, 2026-08-09: *"any page, any product, where there is no spec or
+   relevant standard or we don't have the info to deliver, our message should be NO SPEC."*
+   ONE recognisable marker for every dead end, so the user learns it once and reads it everywhere:
+   part not identified, standard not named, size off the table, single-sourced and withheld.
+   ⚠ The badge says WHAT; the sentence beside it always says WHY. The project's honesty about
+   *which kind* of nothing this is lives in that sentence, never in the badge. */
+.mtol-nospec {
+  display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: #8a5a00; background: #fdf3e0; border: 1px solid #f0d9ac;
+  border-radius: 999px; padding: 1px 7px; vertical-align: middle; white-space: nowrap;
+}
+/* Inside a table cell it must not stretch the row. */
+td .mtol-nospec, .mtol-limits .mtol-nospec { font-size: 9px; padding: 0 6px; }
+.mtol-result .big .mtol-nospec { font-size: 11px; margin-right: 8px; vertical-align: 3px; }
+
+.mtol-sk-badge { fill: #fff; stroke: #c8102e; stroke-width: 1.2; }
+.mtol-sk-letter {
+  fill: #c8102e; font: 700 10px -apple-system, Segoe UI, Roboto, sans-serif;
+  text-anchor: middle; dominant-baseline: central;
+}
+/* Highlight is driven by the shared `mtol-dim-active` class, toggled on both the row and the
+   sketch mark — so hovering either one lights up the other. */
+.mtol-sk-mark { outline: none; }
+.mtol-sk-mark.mtol-dim-active .mtol-sk-badge { fill: #c8102e; }
+.mtol-sk-mark.mtol-dim-active .mtol-sk-letter { fill: #fff; }
+.mtol-sk-mark.mtol-dim-active .mtol-sk-dim, .mtol-sk-mark.mtol-dim-active .mtol-sk-ext { stroke-width: 2; }
+.mtol-sk-mark:focus-visible .mtol-sk-badge { stroke-width: 2.4; }
+/* ⚠ NO `prefers-color-scheme` here — deliberate, and found by live testing (session 5).
+   The sketch originally honoured the OS theme, but the REST of this panel is hardcoded light
+   (#mtol-panel is #fff on #1a1a1a text). On a machine set to dark mode that made the pin body a
+   heavy black bar floating in a white panel — the one element out of step with everything around
+   it. A consistently light panel beats a half-themed one. Make the whole panel theme-aware in one
+   pass at S11 (design system), then restore a dark variant here alongside the rest. */
+
+.mtol-section-title { font-weight: 700; margin: 12px 0 4px; }
+.mtol-note { font-size: 11px; color: #777; margin-top: 12px; border-top: 1px solid #eee; padding-top: 8px; }
+/* Sources on a page that names its own (ring pages): that line first, the inventory folded under it. */
+.mtol-page-src { font-size: 12px; color: #3a3f45; line-height: 1.5; margin-top: 8px; }
+.mtol-all-src > summary { cursor: pointer; font-size: 12px; color: #5a6068; margin-top: 8px; }
+.mtol-all-src--bare > summary { display: none; }
+.mtol-beta { font-size: 11px; color: #9a6a00; margin-top: 8px; }
+.mtol-report { display: inline-block; font-size: 11px; color: #c8102e; margin-top: 4px; text-decoration: underline; cursor: pointer; }
+.mtol-err { color: #b00020; font-size: 12px; margin-top: 6px; }
+
+/* ⭐⭐ "NOTHING TO ADD" — the panel state for a page this extension cannot improve on (Niv,
+   2026-08-11: *"if we don't have any added value to a page like this one we shouldn't show any
+   data."*). It replaces the drawing, the table and the source line with one badge and one sentence.
+   ⚠ It is deliberately QUIET — no border, no card, no colour. This state is telling the reader to
+   go back to McMaster's own spec table, so it must not compete with it. */
+.mtol-nothing { padding: 2px 0 4px; }
+.mtol-nothing p { margin: 8px 0 0; color: #5a6068; font-size: 13px; line-height: 1.5; }
+.mtol-nothing .mtol-why { color: #767676; font-size: 12px; }
+
+/* ⭐ THE SAME WHY-LINE, NOW ALSO UNDER A TABLE THAT STILL SERVES NUMBERS (v0.9.31, audit §F).
+   A withheld row's reason used to live only on the row's `title`, so `97355A571` showed a `no spec`
+   badge with no words on screen. Styled to match the `.mtol-nothing` one exactly — quieter and a
+   size smaller than the served numbers above it, because it explains an ABSENCE and must not
+   compete with the limits it sits under. */
+.mtol-why { margin: 8px 0 0; color: #767676; font-size: 12px; line-height: 1.5; }
